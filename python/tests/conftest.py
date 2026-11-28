@@ -265,6 +265,7 @@ def fresh_warnings(monkeypatch):
     this a test's warning depends on whether an earlier test already tripped it."""
     monkeypatch.setattr(_get_config_module(), "_WARNED_UNDECLARED", set())
     monkeypatch.setattr(_get_config_module(), "_WARNED_NONDICT_FIELD", set())
+    monkeypatch.setattr(_get_config_module(), "_WARNED_NO_PRIVATE_HOST", set())
 
 
 @pytest.fixture

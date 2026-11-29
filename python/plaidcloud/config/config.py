@@ -31,6 +31,7 @@ _WARNED_UNDECLARED = set()
 #: field. Process-wide for the same reason: the malformed record persists until cp-rest is
 #: fixed (sc-26358), and a per-resolution warning would flood the very window it exists to report.
 _WARNED_NONDICT_FIELD = set()
+_WARNED_NO_PRIVATE_HOST = set()
 
 
 def _apply_env_overrides(cfg: dict) -> None:
@@ -229,7 +230,13 @@ def resolve_lakehouse(lakehouse: LakehouseConfig, tenant_default: DatabaseConfig
 
     network = _dict_field(lakehouse, 'network')
     if network.get('path') == 'private':
-        private_host = (network.get('private_hostname') or '').strip().lower()
+        private_host = network.get('private_hostname')
+        private_host = private_host.strip().lower() if isinstance(private_host, str) else ''
+        if not private_host and lakehouse.id not in _WARNED_NO_PRIVATE_HOST:
+            _WARNED_NO_PRIVATE_HOST.add(lakehouse.id)
+            logger.warning(
+                'lakehouse %r (%r) has network.path=private but no usable private_hostname; '
+                'connecting via the public host', lakehouse.id, lakehouse.name)
         hostname = private_host or hostname
 
     customer = is_customer_lakehouse(lakehouse)

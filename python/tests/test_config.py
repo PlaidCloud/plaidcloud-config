@@ -968,6 +968,23 @@ class TestResolveLakehouse:
         resolved = self._resolve(tmp_path, monkeypatch, self._with_network(network))
         assert resolved.hostname == "starrocks-fe-service"
 
+    @pytest.mark.parametrize("bad", [None, "", "  ", 5, ["sr.priv.example"]])
+    def test_private_path_with_unusable_private_hostname_warns_and_falls_back(
+            self, tmp_path, monkeypatch, caplog, fresh_warnings, bad):
+        network = {"path": "private", "private_hostname": bad}
+        with caplog.at_level(logging.WARNING, logger="plaidcloud.config.config"):
+            resolved = self._resolve(tmp_path, monkeypatch, self._with_network(network))
+        assert resolved.hostname == "starrocks-fe-service"
+        assert "no usable private_hostname" in caplog.text
+
+    def test_the_unusable_private_hostname_warning_is_logged_once_per_lakehouse(
+            self, tmp_path, monkeypatch, caplog, fresh_warnings):
+        lakehouse = self._with_network({"path": "private", "private_hostname": ""})
+        with caplog.at_level(logging.WARNING, logger="plaidcloud.config.config"):
+            self._resolve(tmp_path, monkeypatch, lakehouse)
+            self._resolve(tmp_path, monkeypatch, lakehouse)
+        assert caplog.text.count("no usable private_hostname") == 1
+
     def test_no_network_resolves_coordinates_hostname(self, tmp_path, monkeypatch):
         resolved = self._resolve(tmp_path, monkeypatch, self._with_network(None))
         assert resolved.hostname == "starrocks-fe-service"

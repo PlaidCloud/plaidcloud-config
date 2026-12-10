@@ -282,11 +282,69 @@ class TestTenantConfig:
             "functional_currency": "USD",
         }
 
+    @staticmethod
+    def _tenant_with(tmp_path, monkeypatch, tenant):
+        config_path = tmp_path / "cfg.yaml"
+        config_path.write_text(yaml.dump({"tenant": tenant}))
+        monkeypatch.setattr(config_mod, "CONFIG_PATH", str(config_path))
+        return PlaidConfig().tenant
+
+    def test_storage_synthesized_from_google(self, tmp_path, monkeypatch):
+        google = {
+            "project_id": "pct-acme",
+            "bucket_temp": "acme-temp",
+            "bucket_default": "acme-default",
+            "bucket_backup": "acme-backup",
+            "bucket_starrocks": "acme-lakehouse",
+            "bucket_git": "",
+            "private_key": "secret",
+        }
+        t = self._tenant_with(tmp_path, monkeypatch, {"google": google})
+        assert t.storage == {
+            "provider": "gcs",
+            "account": "pct-acme",
+            "buckets": {
+                "temp": "acme-temp",
+                "default": "acme-default",
+                "backup": "acme-backup",
+                "starrocks": "acme-lakehouse",
+                "lakehouse": "acme-lakehouse",
+            },
+        }
+        assert t.google == google
+
+    def test_storage_lakehouse_not_overridden_by_starrocks(self, tmp_path, monkeypatch):
+        google = {"bucket_lakehouse": "lh", "bucket_starrocks": "sr"}
+        t = self._tenant_with(tmp_path, monkeypatch, {"google": google})
+        assert t.storage["buckets"]["lakehouse"] == "lh"
+
+    def test_storage_explicit_s3_kept_verbatim(self, tmp_path, monkeypatch):
+        storage = {
+            "provider": "s3",
+            "region": "us-east-1",
+            "account": "123456789012",
+            "endpoint": "http://minio:9000",
+            "buckets": {"default": "acme-default", "lakehouse": "acme-lakehouse"},
+        }
+        t = self._tenant_with(tmp_path, monkeypatch, {"google": {"bucket_default": "ignored"}, "storage": storage})
+        assert t.storage == storage
+
+    def test_storage_explicit_azblob_kept_verbatim(self, tmp_path, monkeypatch):
+        storage = {
+            "provider": "azblob",
+            "account": "acmestorage",
+            "resource_group": "rg-acme",
+            "buckets": {"default": "default", "temp": "temp"},
+        }
+        t = self._tenant_with(tmp_path, monkeypatch, {"storage": storage})
+        assert t.storage == storage
+
     def test_defaults(self, missing_config):
         t = missing_config.tenant
         assert t.github_token == ""
         assert t.apps == []
         assert t.cloud_id == 0
+        assert t.storage == {"provider": "gcs", "buckets": {}}
         assert t.stripe_api_key == ""
         assert t.stripe_tax_key == ""
         assert t.stripe_webhook_secret == ""

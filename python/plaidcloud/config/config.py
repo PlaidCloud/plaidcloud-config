@@ -341,6 +341,8 @@ class EnvironmentConfig(NamedTuple):
     verify_ssl: bool = False
     workflow_image: str = ""
     panel_builder_image: str = ""
+    # Cluster mirror registry path for panel-base on AWS/Azure clusters; empty on GCP.
+    panel_base_registry: str = ""
 
 
 class KeycloakConfig(NamedTuple):

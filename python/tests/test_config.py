@@ -294,6 +294,13 @@ class TestTenantConfig:
         t = self._tenant_with(tmp_path, monkeypatch, {"panel_registry": "123.dkr.ecr.us-east-1.amazonaws.com/panel"})
         assert t.panel_registry == "123.dkr.ecr.us-east-1.amazonaws.com/panel"
 
+    def test_panel_base_registry(self, tmp_path, monkeypatch):
+        config_path = tmp_path / "cfg.yaml"
+        config_path.write_text(yaml.dump({"environment": {"panel_base_registry": "123.dkr.ecr.us-east-1.amazonaws.com/panel-base"}}))
+        monkeypatch.setattr(config_mod, "CONFIG_PATH", str(config_path))
+        assert PlaidConfig().environment.panel_base_registry == "123.dkr.ecr.us-east-1.amazonaws.com/panel-base"
+        assert EnvironmentConfig().panel_base_registry == ""
+
     def test_storage_synthesized_from_google(self, tmp_path, monkeypatch):
         google = {
             "project_id": "pct-acme",

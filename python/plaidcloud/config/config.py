@@ -391,6 +391,8 @@ class TenantConfig(NamedTuple):
     # Provider-neutral object storage (provider gcs|s3|azblob, buckets by role); never
     # credentials. PlaidConfig.tenant synthesizes it from `google` when the config has none.
     storage: dict = {}
+    # Native panel registry (ECR/ACR) on AWS/Azure clusters; GCP tenants use google['panel_registry'].
+    panel_registry: str = ""
     private_cloud: dict = {}
     use_proxy_download: bool = False
     source_tenant: str = ""

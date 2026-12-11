@@ -341,6 +341,8 @@ class EnvironmentConfig(NamedTuple):
     verify_ssl: bool = False
     workflow_image: str = ""
     panel_builder_image: str = ""
+    # Cluster mirror registry path for panel-base on AWS/Azure clusters; empty on GCP.
+    panel_base_registry: str = ""
 
 
 class KeycloakConfig(NamedTuple):
@@ -360,6 +362,17 @@ class KeycloakConfig(NamedTuple):
     internal_url: str = ""
 
 
+def storage_from_google(google: dict) -> dict:
+    """Synthesize the neutral `storage` block for a GCP tenant from its `google` block."""
+    buckets = {k[len('bucket_'):]: v for k, v in google.items() if k.startswith('bucket_') and v}
+    if 'lakehouse' not in buckets and 'starrocks' in buckets:
+        buckets['lakehouse'] = buckets['starrocks']
+    storage = {'provider': 'gcs', 'buckets': buckets}
+    if google.get('project_id'):
+        storage['account'] = google['project_id']
+    return storage
+
+
 # Tenant Config Object
 class TenantConfig(NamedTuple):
     github_token: str = ""
@@ -377,6 +390,11 @@ class TenantConfig(NamedTuple):
     google: dict = {}
     aws: dict = {}
     azure: dict = {}
+    # Provider-neutral object storage (provider gcs|s3|azblob, buckets by role); never
+    # credentials. PlaidConfig.tenant synthesizes it from `google` when the config has none.
+    storage: dict = {}
+    # Native panel registry (ECR/ACR) on AWS/Azure clusters; GCP tenants use google['panel_registry'].
+    panel_registry: str = ""
     private_cloud: dict = {}
     use_proxy_download: bool = False
     source_tenant: str = ""
@@ -613,7 +631,10 @@ class PlaidConfig:
     @property
     def tenant(self) -> TenantConfig:
         tenant_config = self.cfg.get('tenant', {})
-        return TenantConfig(**{k: v for k, v in tenant_config.items() if k in TenantConfig._fields})
+        tenant = TenantConfig(**{k: v for k, v in tenant_config.items() if k in TenantConfig._fields})
+        if not tenant.storage:
+            tenant = tenant._replace(storage=storage_from_google(tenant.google or {}))
+        return tenant
 
     @property
     def opensearch(self) -> OpenSearchConfig:

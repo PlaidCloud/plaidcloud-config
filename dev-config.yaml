@@ -73,6 +73,8 @@ superset:
 security:
   # Intentionally empty: this file is public. In-cluster, cookie_secret /
   # step_token_secret are rendered from Vault via ESO. Local dev generates its
-  # own (plaid devspace `download-config`); an empty cookie_secret fails closed.
+  # own (plaid / cp-rest devspace `download-config`); an empty cookie_secret
+  # fails closed. Blank passwords above: supply the dev service's real one via
+  # env, e.g. PLAID_CFG00database00password (see ENV_OVERRIDE_PREFIX in config.py).
   cookie_secret: ""
   step_token_secret: ""

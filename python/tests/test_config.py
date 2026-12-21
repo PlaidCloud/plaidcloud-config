@@ -289,6 +289,24 @@ class TestTenantConfig:
         monkeypatch.setattr(config_mod, "CONFIG_PATH", str(config_path))
         return PlaidConfig().tenant
 
+    def test_dark_logos_and_superset_themes(self, tmp_path, monkeypatch):
+        t = self._tenant_with(tmp_path, monkeypatch, {"unknown_key": 1})
+        assert t.dark_app_logo_url is None
+        assert t.dark_splash_screen_logo_url is None
+        assert t.dark_superset_logo_url is None
+        assert t.superset_themes == []
+        themes = [{"id": "wpc", "label": "WP & C colors", "isDefault": "True", "colors": ["#49768F"]}]
+        t = self._tenant_with(tmp_path, monkeypatch, {
+            "dark_app_logo_url": "dark-app.png",
+            "dark_splash_screen_logo_url": "dark-splash.png",
+            "dark_superset_logo_url": "dark-superset.png",
+            "superset_themes": themes,
+        })
+        assert t.dark_app_logo_url == "dark-app.png"
+        assert t.dark_splash_screen_logo_url == "dark-splash.png"
+        assert t.dark_superset_logo_url == "dark-superset.png"
+        assert t.superset_themes == themes
+
     def test_panel_registry(self, tmp_path, monkeypatch):
         assert self._tenant_with(tmp_path, monkeypatch, {}).panel_registry == ""
         t = self._tenant_with(tmp_path, monkeypatch, {"panel_registry": "123.dkr.ecr.us-east-1.amazonaws.com/panel"})

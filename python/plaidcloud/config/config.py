@@ -403,7 +403,13 @@ class TenantConfig(NamedTuple):
     source_client_secret: str = ""
     app_logo_url: str = "resource/plaid/images/logo-header.png"
     splash_screen_logo_url: str = "resource/plaid/images/logo-login.png"
+    # None = no dark variant; consumers fall back to the light logo.
+    dark_app_logo_url: str | None = None
+    dark_splash_screen_logo_url: str | None = None
     superset_logo_url: str = "/static/assets/images/plaidcloud.png"
+    dark_superset_logo_url: str | None = None
+    # Superset chart palettes: list of {id, label, description, isDefault, colors}. Empty = built-ins only.
+    superset_themes: list[dict] = []
     workflow_run_history: dict = {}
     # First-run onboarding UX mode (self_serve | managed), resolved by cp-rest and delivered
     # via tenantMeta.onboarding_mode. Defaults to self_serve so a tenant whose config predates

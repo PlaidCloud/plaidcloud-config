@@ -132,7 +132,6 @@ SAMPLE_CONFIG = {
         "conversation_db_url": "postgresql://conv:5432/conv",
         "username": "chatuser",
         "password": "chatpass",
-        "grok_api_key": "grok-api-secret",
         "openai_api_key": "openapi-secret",
         "anthropic_api_key": "anthropic-secret",
         "gemini_api_key": "gemini-secret"
